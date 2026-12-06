@@ -18,6 +18,11 @@ int main() {
     engine.loop();
   } catch (std::exception& error) {
     std::cerr << "Exception: " << error.what() << std::endl;
+    return EXIT_FAILURE;
+  }
+    catch (...) {
+    std::cerr << "Unknown Exception." << std::endl;
+    return EXIT_FAILURE;
   }
   return EXIT_SUCCESS;
 }
