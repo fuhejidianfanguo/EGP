@@ -26,22 +26,20 @@ Engine::Engine() {
 void Engine::loop() {
   while (m_window.has_value() && m_window->isOpen()) {
     while (const std::optional<EGP::Event> event = m_window->pollEvent()) {
-      std::visit(
-          [this](const auto& e) {
-            using T = std::decay_t<decltype(e)>;
-            if constexpr (std::is_same_v<T, EGP::WindowClosed>) {
-              m_window->close();
-            } else if constexpr (std::is_same_v<T, EGP::TextInput>) {
-              if (is_ui_mode) {
-                // TODO: 将 e.codepoint 传递给 UI 输入框组件
-              }
-            } else if constexpr (std::is_same_v<T, EGP::KeyPressed>) {
-              if (e.key != EGP::KeyCode::Unknown) {
-                dispatchKey(e.key);
-              }
-            }
+      std::visit(EGP::utils::overload{
+          [this](const EGP::WindowClosed&) { m_window->close(); },
+          [this](const EGP::WindowResized& e) {
+              // TODO: 处理窗口缩放逻辑
           },
-          *event);
+          [this](const EGP::TextInput& e) {
+              if (is_ui_mode) {
+                // TODO: 处理在UI模式时的输入逻辑
+              }
+          },
+          [this](const EGP::KeyPressed& e) {
+              if (e.key != EGP::KeyCode::Unknown) dispatchKey(e.key);
+          }
+      }, *event);
     }
   }
 }

@@ -4,6 +4,7 @@
 #include <EGP/KeyCode.hpp>
 #include <EGP/SFMLWindow.hpp>
 #include <EGP/VulkanRenderer.hpp>
+#include <EGP/utils/Overload.hpp>
 #include <functional>
 #include <optional>
 #include <unordered_map>
