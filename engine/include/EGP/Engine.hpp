@@ -28,7 +28,7 @@ class Engine {
   void onUIKeyPress(EGP::KeyCode key, Callback callback) {
     m_uiCallbacks[key].push_back(std::move(callback));
   }
-  void loop();
+  void run();
 
  private:
   void dispatchKey(EGP::KeyCode key);

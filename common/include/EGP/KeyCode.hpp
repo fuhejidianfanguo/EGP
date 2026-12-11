@@ -77,6 +77,16 @@ enum class KeyCode {
   Right,
   Up,
   Down,
+  Numpad0,
+  Numpad1,
+  Numpad2,
+  Numpad3,
+  Numpad4,
+  Numpad5,
+  Numpad6,
+  Numpad7,
+  Numpad8,
+  Numpad9,
   F1,
   F2,
   F3,
@@ -88,6 +98,10 @@ enum class KeyCode {
   F9,
   F10,
   F11,
-  F12
+  F12,
+  F13,
+  F14,
+  F15,
+  Pause
 };
 }

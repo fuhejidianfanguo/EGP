@@ -2,6 +2,7 @@
 #include <type_traits>
 
 namespace EGP {
+
 Engine::Engine() {
   VulkanRenderer::makeInstance([]() -> const std::vector<const char*> {
     auto extensions = sf::Vulkan::getGraphicsRequiredInstanceExtensions();
@@ -23,27 +24,6 @@ Engine::Engine() {
   m_renderer->initContext();
 }
 
-void Engine::loop() {
-  while (m_window.has_value() && m_window->isOpen()) {
-    while (const std::optional<EGP::Event> event = m_window->pollEvent()) {
-      std::visit(EGP::utils::overload{
-          [this](const EGP::WindowClosed&) { m_window->close(); },
-          [this](const EGP::WindowResized& e) {
-              // TODO: 处理窗口缩放逻辑
-          },
-          [this](const EGP::TextInput& e) {
-              if (is_ui_mode) {
-                // TODO: 处理在UI模式时的输入逻辑
-              }
-          },
-          [this](const EGP::KeyPressed& e) {
-              if (e.key != EGP::KeyCode::Unknown) dispatchKey(e.key);
-          }
-      }, *event);
-    }
-  }
-}
-
 void Engine::dispatchKey(EGP::KeyCode key) {
   auto uiIt = m_uiCallbacks.find(key);
   if (uiIt != m_uiCallbacks.end()) {
@@ -60,6 +40,28 @@ void Engine::dispatchKey(EGP::KeyCode key) {
       if (callback() == EventResult::Handled) {
         return;
       }
+    }
+  }
+}
+
+void Engine::run() {
+  while (m_window.has_value() && m_window->isOpen()) {
+    while (const std::optional<EGP::Event> event = m_window->pollEvent()) {
+      std::visit(EGP::utils::overload{
+                     [this](const EGP::WindowClosed&) { m_window->close(); },
+                     [this](const EGP::WindowResized& event) {
+                       // TODO: 处理窗口缩放逻辑
+                     },
+                     [this](const EGP::TextInput& event) {
+                       if (is_ui_mode) {
+                         // TODO: 处理在UI模式时的输入逻辑
+                       }
+                     },
+                     [this](const EGP::KeyPressed& event) {
+                       if (event.key != EGP::KeyCode::Unknown)
+                         dispatchKey(event.key);
+                     }},
+                 *event);
     }
   }
 }
