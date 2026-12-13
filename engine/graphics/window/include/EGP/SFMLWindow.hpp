@@ -1,6 +1,7 @@
 #pragma once
+#include <EGP/DataStructs/KeyCode.hpp>
 #include <EGP/Event.hpp>
-#include <EGP/KeyCode.hpp>
+#include <EGP/KeyboardState.hpp>
 #include <EGP/Window.hpp>
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -15,6 +16,7 @@ class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {
   friend class WindowBase<SFMLWindow>;
   std::optional<sf::WindowBase> m_window = std::nullopt;
   std::string m_applicationName = "Application";
+  EGP::KeyboardState m_keyboardState;
 
   // implementation of the CRTP collection
 
@@ -46,6 +48,8 @@ class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {
   /// @return 一个包含帧缓冲区宽度和高度的 `std::pair<uint32_t, uint32_t>` 对象
   auto getFramebufferSize() -> std::pair<uint32_t, uint32_t>;
 
+  auto clearKeyboardState() { m_keyboardState.clear(); }
+
   ~SFMLWindow() = default;
 
   // setters
@@ -55,10 +59,7 @@ class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {
   /// @return SFMLWindow对象的左值引用
   SFMLWindow& setApplicationName(std::string applicationName);
 
-  /// @brief 将 SFML 键映射到 EGP 键
-  /// @param key SFML 键
-  /// @return 对应的 EGP 键
-  static KeyCode mapSFMLKeyToEGPKey(sf::Keyboard::Key key);
+  void switchKeyboardState();
 
   /// @brief 将 SFML 事件映射到 EGP 事件
   /// @param event SFML 事件

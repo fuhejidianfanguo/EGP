@@ -24,7 +24,7 @@ Engine::Engine() {
   m_renderer->initContext();
 }
 
-void Engine::dispatchKey(EGP::KeyCode key) {
+void Engine::dispatchKey() {
   auto uiIt = m_uiCallbacks.find(key);
   if (uiIt != m_uiCallbacks.end()) {
     for (const auto& callback : uiIt->second) {
@@ -47,22 +47,21 @@ void Engine::dispatchKey(EGP::KeyCode key) {
 void Engine::run() {
   while (m_window.has_value() && m_window->isOpen()) {
     while (const std::optional<EGP::Event> event = m_window->pollEvent()) {
-      std::visit(EGP::utils::overload{
-                     [this](const EGP::WindowClosed&) { m_window->close(); },
-                     [this](const EGP::WindowResized& event) {
-                       // TODO: 处理窗口缩放逻辑
-                     },
-                     [this](const EGP::TextInput& event) {
-                       if (is_ui_mode) {
-                         // TODO: 处理在UI模式时的输入逻辑
-                       }
-                     },
-                     [this](const EGP::KeyPressed& event) {
-                       if (event.key != EGP::KeyCode::Unknown)
-                         dispatchKey(event.key);
-                     }},
-                 *event);
+      std::visit(
+          EGP::utils::overload{
+              [this](const EGP::WindowClosed&) { m_window->close(); },
+              [this](const EGP::WindowResized&) { /* TODO */ },
+              [this](const EGP::TextInput&) {
+                if (is_ui_mode) { /* TODO */
+                }
+              },
+              [this](const EGP::FocusLost&) { m_window->clearKeyboardState(); },
+
+          },
+          *event);
     }
+    m_window->switchKeyboardState();
+    d
   }
 }
 

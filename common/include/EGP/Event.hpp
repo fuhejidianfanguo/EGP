@@ -1,5 +1,5 @@
 #pragma once
-#include <EGP/KeyCode.hpp>
+#include <EGP/DataStructs/KeyCode.hpp>
 #include <cstdint>
 #include <variant>
 
@@ -8,15 +8,12 @@ struct WindowClosed {};
 struct WindowResized {
   uint32_t width, height;
 };
-struct KeyPressed {
-  KeyCode key;
-  bool repeat;
-};
+
 struct TextInput {
   char32_t codepoint;
 };
-
-using Event = std::variant<WindowClosed, WindowResized, KeyPressed, TextInput>;
+struct FocusLost {};
+using Event = std::variant<WindowClosed, WindowResized, TextInput, FocusLost>;
 enum class EventResult {
   Ignored,  // 继续传给下一个处理层
   Handled   // 已处理，停止向下传递
