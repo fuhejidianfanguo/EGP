@@ -18,7 +18,9 @@
     {
       "name": "sfml",
       "default-features": false,
-      "features": []
+      "features": [
+        "window"
+      ]
     },
     "shaderc",
     "spirv-headers",

@@ -2,9 +2,63 @@
 
 #include <EGP/DataStructs/KeyCode.hpp>
 #include <bitset>
+#include <concepts>
 #include <cstddef>
 
 namespace EGP {
+
+using KeyMask =
+    std::bitset<static_cast<std::size_t>(EGP::DataStructs::KeyCount)>;
+
+struct MaskHash {
+  std::size_t operator()(const KeyMask& m) const noexcept {
+    std::size_t h = 0;
+    for (std::size_t i = 0; i < m.size(); ++i) {
+      h = h * 31 + static_cast<std::size_t>(m.test(i));
+    }
+    return h;
+  }
+};
+
+template <std::same_as<DataStructs::KeyCode>... Keys>
+  requires(sizeof...(Keys) >= 2)
+constexpr bool hasDuplicateKeys(Keys... keys) {
+  KeyMask seen;
+  bool dup = false;
+  auto check = [&](DataStructs::KeyCode k) {
+    if (seen.test(static_cast<std::size_t>(k))) {
+      dup = true;
+    } else {
+      seen.set(static_cast<std::size_t>(k), true);
+    }
+  };
+  (check(keys), ...);
+  return dup;
+}
+
+template <std::same_as<DataStructs::KeyCode>... Keys>
+  requires(sizeof...(Keys) >= 2)
+KeyMask makeMaskRuntime(Keys... keys) {
+  if (hasDuplicateKeys(keys...)) {
+    throw std::invalid_argument("makeMaskRuntime: duplicate keys");
+  }
+  KeyMask mask;
+  (mask.set(static_cast<std::size_t>(keys), true), ...);
+  return mask;
+}
+
+template <std::same_as<DataStructs::KeyCode>... Keys>
+  requires(sizeof...(Keys) >= 2)
+consteval KeyMask makeMask(Keys... keys) {
+  if (hasDuplicateKeys(keys...)) {
+    // 编译期走到这里就直接编译失败
+    throw "makeMask: duplicate keys";
+  }
+  KeyMask mask;
+  (mask.set(static_cast<std::size_t>(keys), true), ...);
+  return mask;
+}
+
 class KeyboardState {
  public:
   void set(EGP::DataStructs::KeyCode key, bool pressed) {
@@ -30,6 +84,6 @@ class KeyboardState {
   void clear() { m_pressed.reset(); }
 
  private:
-  std::bitset<static_cast<std::size_t>(EGP::DataStructs::KeyCount)> m_pressed;
+  KeyMask m_pressed;
 };
 }  // namespace EGP

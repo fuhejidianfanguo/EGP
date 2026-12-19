@@ -11,6 +11,8 @@
 #include <vector>
 
 namespace EGP {
+enum class EventResult { Ignored, Handled };
+
 class Engine {
   using Callback = std::function<EventResult()>;
   std::optional<window::SFMLWindow> m_window = std::nullopt;
@@ -19,20 +21,33 @@ class Engine {
       m_viewportCallbacks;
   std::unordered_map<EGP::DataStructs::KeyCode, std::vector<Callback>>
       m_uiCallbacks;
+  std::unordered_map<EGP::DataStructs::KeyCode, std::vector<Callback>>
+      m_viewportHoldCallbacks;
+  std::unordered_map<EGP::DataStructs::KeyCode, std::vector<Callback>>
+      m_uiHoldCallbacks;
+  std::unordered_map<KeyMask, std::vector<Callback>, MaskHash> m_uiMasks;
+  std::unordered_map<KeyMask, std::vector<Callback>, MaskHash> m_viewportMasks;
+  std::unordered_map<KeyMask, std::vector<Callback>, MaskHash> m_uiHoldMasks;
+  std::unordered_map<KeyMask, std::vector<Callback>, MaskHash>
+      m_viewportHoldMasks;
   bool is_ui_mode = true;  // UI模式，若为true，理应令系统支持CJK
                            // IME及直接输入英文，反之触发Event。
+  KeyMask m_prevMask{};
 
  public:
   Engine();
-  void onViewportKeyPress(EGP::DataStructs::KeyCode key, Callback callback) {
-    m_viewportCallbacks[key].push_back(std::move(callback));
-  }
-  void onUIKeyPress(EGP::DataStructs::KeyCode key, Callback callback) {
-    m_uiCallbacks[key].push_back(std::move(callback));
-  }
+  void onViewportKeyPress(EGP::DataStructs::KeyCode key, Callback callback);
+  void onViewportKeyPress(KeyMask keyMask, Callback callback);
+  void onUIKeyPress(EGP::DataStructs::KeyCode key, Callback callback);
+  void onUIKeyPress(KeyMask keyMask, Callback callback);
+  void onViewportKeyHold(EGP::DataStructs::KeyCode key, Callback callback);
+  void onViewportKeyHold(KeyMask keyMask, Callback callback);
+  void onUIKeyHold(EGP::DataStructs::KeyCode key, Callback callback);
+  void onUIKeyHold(KeyMask keyMask, Callback callback);
   void run();
 
  private:
-  void dispatchKey();
+  void dispatchKey(EGP::DataStructs::KeyCode);
+  void updateMasks();
 };
 }  // namespace EGP

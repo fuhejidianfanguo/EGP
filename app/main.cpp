@@ -1,20 +1,29 @@
 #include <EGP/DataStructs/KeyCode.hpp>
 #include <EGP/Engine.hpp>
+#include <EGP/KeyboardState.hpp>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <print>
 #include <stdexcept>
 int main() {
   try {
     EGP::Engine engine;
 
-    engine.onUIKeyPress(EGP::DataStructs::KeyCode::A, [&] -> EGP::EventResult {
-      std::cout << "A key pressed in UI mode." << std::endl;
-      return EGP::EventResult::Handled;
-    });
+    engine.onUIKeyPress(EGP::makeMask(EGP::DataStructs::KeyCode::A,
+                                      EGP::DataStructs::KeyCode::B),
+                        [&] {
+                          std::println(std::cerr,
+                                       "A and B keys pressed in UI mode.");
+                          return EGP::EventResult::Handled;
+                        });
 
-    engine.onUIKeyPress(EGP::DataStructs::KeyCode::B, [&] -> EGP::EventResult {
-      std::cout << "B key pressed in UI mode." << std::endl;
+    engine.onUIKeyHold(EGP::DataStructs::KeyCode::B, [&] {
+      static bool first_time = true;
+      if (first_time) {
+        std::println(std::cerr, "B key held in UI mode.");
+        first_time = false;
+      }
       return EGP::EventResult::Handled;
     });
 

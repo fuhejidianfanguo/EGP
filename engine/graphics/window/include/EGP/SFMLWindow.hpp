@@ -16,7 +16,6 @@ class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {
   friend class WindowBase<SFMLWindow>;
   std::optional<sf::WindowBase> m_window = std::nullopt;
   std::string m_applicationName = "Application";
-  EGP::KeyboardState m_keyboardState;
 
   // implementation of the CRTP collection
 
@@ -36,6 +35,8 @@ class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {
   auto getNativeWindowHandleImpl() const;
 
  public:
+  EGP::KeyboardState m_keyboardState;
+
   /// @brief 关闭窗口
   auto close() { m_window->close(); }
 
@@ -47,6 +48,8 @@ class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {
   /// @brief 获取帧缓冲区的大小
   /// @return 一个包含帧缓冲区宽度和高度的 `std::pair<uint32_t, uint32_t>` 对象
   auto getFramebufferSize() -> std::pair<uint32_t, uint32_t>;
+
+  const EGP::KeyboardState& getKeyboardState() const { return m_keyboardState; }
 
   auto clearKeyboardState() { m_keyboardState.clear(); }
 
