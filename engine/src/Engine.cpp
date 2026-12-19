@@ -61,7 +61,6 @@ void Engine::run() {
           *event);
     }
     m_window->switchKeyboardState();
-    d
   }
 }
 

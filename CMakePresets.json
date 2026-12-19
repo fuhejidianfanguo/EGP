@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 12,
   "configurePresets": [
     {
       "name": "gcc-base",
@@ -7,7 +7,10 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/${presetName}/vcpkg_installed"
       }
     },
     {
@@ -21,7 +24,9 @@
       },
       "cacheVariables": {
         "CMAKE_C_COMPILER": "x86_64-w64-mingw32-gcc.exe",
-        "CMAKE_CXX_COMPILER": "x86_64-w64-mingw32-g++.exe"
+        "CMAKE_CXX_COMPILER": "x86_64-w64-mingw32-g++.exe",
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-gcc",
+        "VCPKG_HOST_TRIPLET": "x64-mingw-gcc"
       }
     },
     {
@@ -35,7 +40,9 @@
       },
       "cacheVariables": {
         "CMAKE_C_COMPILER": "gcc",
-        "CMAKE_CXX_COMPILER": "g++"
+        "CMAKE_CXX_COMPILER": "g++",
+        "VCPKG_TARGET_TRIPLET": "x64-linux",
+        "VCPKG_HOST_TRIPLET": "x64-linux"
       }
     },
     {
@@ -67,22 +74,66 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/build/${presetName}/vcpkg_installed"
+      }
+    },
+    {
+      "name": "clang-win",
+      "hidden": true,
+      "inherits": "clang-base",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "environment": {
+        "LLVM_MINGW_ROOT": "D:/llvm-mingw-20260602-ucrt-x86_64"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "$env{LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang.exe",
+        "CMAKE_CXX_COMPILER": "$env{LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang++.exe",
+        "CMAKE_C_COMPILER_TARGET": "x86_64-w64-windows-gnu",
+        "CMAKE_CXX_COMPILER_TARGET": "x86_64-w64-windows-gnu",
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-llvm",
+        "VCPKG_HOST_TRIPLET": "x64-mingw-llvm"
+      }
+    },
+    {
+      "name": "clang-linux",
+      "hidden": true,
+      "inherits": "clang-base",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
         "CMAKE_C_COMPILER": "clang",
-        "CMAKE_CXX_COMPILER": "clang++"
+        "CMAKE_CXX_COMPILER": "clang++",
+        "VCPKG_TARGET_TRIPLET": "x64-linux",
+        "VCPKG_HOST_TRIPLET": "x64-linux"
       }
     },
     {
       "name": "clang-debug",
-      "displayName": "Clang Debug",
-      "inherits": "clang-base",
+      "displayName": "LLVM MinGW/Clang Debug",
+      "inherits": [
+        "clang-win",
+        "clang-linux"
+      ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
     },
     {
       "name": "clang-release",
-      "displayName": "Clang Release",
-      "inherits": "clang-base",
+      "displayName": "LLVM MinGW/Clang Release",
+      "inherits": [
+        "clang-win",
+        "clang-linux"
+      ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }

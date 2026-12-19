@@ -1,17 +1,20 @@
-include(FetchContent)
+find_package(Vulkan REQUIRED)
+find_package(SFML 3 CONFIG REQUIRED COMPONENTS System)
+find_package(OpenCV CONFIG REQUIRED COMPONENTS core imgproc imgcodecs)
 
-include(${CMAKE_CURRENT_LIST_DIR}/config.cmake)
+add_library(EGP_Vulkan INTERFACE)
+add_library(EGP::Vulkan ALIAS EGP_Vulkan)
+target_link_libraries(EGP_Vulkan INTERFACE Vulkan::Vulkan)
+target_compile_definitions(EGP_Vulkan INTERFACE EGP_VULKAN_FOUND)
 
-include(${CMAKE_CURRENT_LIST_DIR}/packages/nlohmann_json.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/packages/sfml.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/packages/googletest.cmake)
+add_library(EGP_SFML INTERFACE)
+add_library(EGP::SFML ALIAS EGP_SFML)
+target_link_libraries(EGP_SFML INTERFACE SFML::System)
 
-# 大型第三方库
-include(${CMAKE_CURRENT_LIST_DIR}/packages/opencv.cmake)
-
-# Graphics libraries
-include(${CMAKE_CURRENT_LIST_DIR}/packages/spirv_headers.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/packages/spirv_tools.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/packages/glslang.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/packages/shaderc.cmake)
-include(${CMAKE_CURRENT_LIST_DIR}/packages/vulkan.cmake)
+add_library(EGP_OPENCV INTERFACE)
+add_library(EGP::OpenCV ALIAS EGP_OPENCV)
+target_link_libraries(
+    EGP_OPENCV
+    INTERFACE opencv_core opencv_imgproc opencv_imgcodecs
+)
+target_include_directories(EGP_OPENCV INTERFACE ${OpenCV_INCLUDE_DIRS})
