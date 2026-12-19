@@ -88,9 +88,6 @@
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
       },
-      "environment": {
-        "LLVM_MINGW_ROOT": "D:/llvm-mingw-20260602-ucrt-x86_64"
-      },
       "cacheVariables": {
         "CMAKE_C_COMPILER": "$env{LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang.exe",
         "CMAKE_CXX_COMPILER": "$env{LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang++.exe",
