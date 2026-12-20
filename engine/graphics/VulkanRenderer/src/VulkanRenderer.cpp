@@ -279,6 +279,7 @@ EGP::VulkanRenderer& EGP::VulkanRenderer::initContextImpl() {
 
 EGP::VulkanRenderer& EGP::VulkanRenderer::setSurfaceImpl(
     vk::SurfaceKHR surface) {
+  m_surface = vk::raii::SurfaceKHR(instance, surface);
   return *this;
 }
 
