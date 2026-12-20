@@ -4,9 +4,6 @@ namespace {
 
 using namespace EGP::config;
 
-std::vector<const char*> requiredDeviceExtension = {
-    vk::KHRSwapchainExtensionName};
-
 const std::vector<char const*> validationLayers = {
     "VK_LAYER_KHRONOS_validation"};
 
@@ -52,14 +49,24 @@ void EGP::VulkanRenderer::createInstance() {
                              std::string(*unsupportedLayerIt));
   }
 
-  // Get the required extensions.
-  auto requiredExtensions = getRequiredDeviceExtensionsFunction();
+  auto requiredInstanceExtensions = getRequiredInstanceExtensionsFunction();
+  if (std::ranges::none_of(requiredInstanceExtensions, [](auto extension) {
+        return strcmp(extension, vk::KHRSurfaceExtensionName) == 0;
+      })) {
+    requiredInstanceExtensions.push_back(vk::KHRSurfaceExtensionName);
+  }
+  if (is_debug &&
+      std::ranges::none_of(requiredInstanceExtensions, [](auto extension) {
+        return strcmp(extension, vk::EXTDebugUtilsExtensionName) == 0;
+      })) {
+    requiredInstanceExtensions.push_back(vk::EXTDebugUtilsExtensionName);
+  }
 
   // Check if the required extensions are supported by the Vulkan
   // implementation.
   auto extensionProperties = context.enumerateInstanceExtensionProperties();
   auto unsupportedPropertyIt = std::ranges::find_if(
-      requiredExtensions,
+      requiredInstanceExtensions,
       [&extensionProperties](auto const& requiredExtension) {
         return std::ranges::none_of(
             extensionProperties,
@@ -68,7 +75,7 @@ void EGP::VulkanRenderer::createInstance() {
                             requiredExtension) == 0;
             });
       });
-  if (unsupportedPropertyIt != requiredExtensions.end()) {
+  if (unsupportedPropertyIt != requiredInstanceExtensions.end()) {
     throw std::runtime_error("Required extension not supported: " +
                              std::string(*unsupportedPropertyIt));
   }
@@ -78,8 +85,8 @@ void EGP::VulkanRenderer::createInstance() {
       .setEnabledLayerCount(static_cast<uint32_t>(requiredLayers.size()))
       .setPpEnabledLayerNames(requiredLayers.data())
       .setEnabledExtensionCount(
-          static_cast<uint32_t>(requiredExtensions.size()))
-      .setPpEnabledExtensionNames(requiredExtensions.data());
+          static_cast<uint32_t>(requiredInstanceExtensions.size()))
+      .setPpEnabledExtensionNames(requiredInstanceExtensions.data());
 
   instance = vk::raii::Instance(context, createInfo);
 }
@@ -117,6 +124,7 @@ void EGP::VulkanRenderer::pickPhysicalDevice() {
 }
 
 void EGP::VulkanRenderer::createLogicalDevice() {
+  auto requiredDeviceExtensions = getRequiredDeviceExtensionsFunction();
   std::vector<vk::QueueFamilyProperties> queueFamilyProperties =
       m_physicalDevice.getQueueFamilyProperties();
 
@@ -163,10 +171,11 @@ void EGP::VulkanRenderer::createLogicalDevice() {
       .setQueueCreateInfoCount(1)
       .setPQueueCreateInfos(&deviceQueueCreateInfo)
       .setEnabledExtensionCount(
-          static_cast<uint32_t>(requiredDeviceExtension.size()))
-      .setPpEnabledExtensionNames(requiredDeviceExtension.data());
+          static_cast<uint32_t>(requiredDeviceExtensions.size()))
+      .setPpEnabledExtensionNames(requiredDeviceExtensions.data());
 
   m_device = vk::raii::Device(m_physicalDevice, deviceCreateInfo);
+  m_queueFamilyIndex = queueIndex;
   m_queue = vk::raii::Queue(m_device, queueIndex, 0);
 }
 
@@ -225,8 +234,9 @@ bool EGP::VulkanRenderer::isDeviceSuitable(
   // Check if all required physicalDevice extensions are available
   auto availableDeviceExtensions =
       physicalDevice.enumerateDeviceExtensionProperties();
+  auto requiredDeviceExtensions = getRequiredDeviceExtensionsFunction();
   bool supportsAllRequiredExtensions = std::ranges::all_of(
-      requiredDeviceExtension,
+      requiredDeviceExtensions,
       [&availableDeviceExtensions](auto const& requiredDeviceExtension) {
         return std::ranges::any_of(
             availableDeviceExtensions,
@@ -274,6 +284,8 @@ EGP::VulkanRenderer& EGP::VulkanRenderer::initContextImpl() {
   createLogicalDevice();
   createSwapChain();
   createImageViews();
+  m_swapChainImageInitialized.assign(m_swapChainImages.size(), false);
+  createCommandResources();
   return *this;
 }
 
@@ -281,6 +293,326 @@ EGP::VulkanRenderer& EGP::VulkanRenderer::setSurfaceImpl(
     vk::SurfaceKHR surface) {
   m_surface = vk::raii::SurfaceKHR(instance, surface);
   return *this;
+}
+
+EGP::VulkanFrame::VulkanFrame(VulkanRenderer& renderer,
+                              vk::CommandBuffer commandBuffer,
+                              std::uint32_t frameIndex,
+                              std::uint32_t imageIndex, vk::Extent2D extent)
+    : m_renderer(&renderer),
+      m_commandBuffer(commandBuffer),
+      m_frameIndex(frameIndex),
+      m_imageIndex(imageIndex),
+      m_rootClip(vk::Rect2D(vk::Offset2D{0, 0}, extent)) {
+  if (extent.width != 0 && extent.height != 0) {
+    m_commandBuffer.setScissor(0, m_rootClip);
+  }
+}
+
+EGP::VulkanFrame::VulkanFrame(VulkanFrame&& other) noexcept
+    : m_renderer(std::exchange(other.m_renderer, nullptr)),
+      m_commandBuffer(std::exchange(other.m_commandBuffer, vk::CommandBuffer{})),
+      m_frameIndex(other.m_frameIndex),
+      m_imageIndex(other.m_imageIndex),
+      m_rootClip(other.m_rootClip),
+      m_clipStack(std::move(other.m_clipStack)),
+      m_submitted(std::exchange(other.m_submitted, true)) {}
+
+EGP::VulkanFrame& EGP::VulkanFrame::operator=(VulkanFrame&& other) noexcept {
+  if (this == &other) return *this;
+  if (!m_submitted) submitImpl();
+  m_renderer = std::exchange(other.m_renderer, nullptr);
+  m_commandBuffer =
+      std::exchange(other.m_commandBuffer, vk::CommandBuffer{});
+  m_frameIndex = other.m_frameIndex;
+  m_imageIndex = other.m_imageIndex;
+  m_rootClip = other.m_rootClip;
+  m_clipStack = std::move(other.m_clipStack);
+  m_submitted = std::exchange(other.m_submitted, true);
+  return *this;
+}
+
+EGP::VulkanFrame::~VulkanFrame() noexcept {
+  if (!m_submitted) submitImpl();
+}
+
+void EGP::VulkanFrame::clearImpl(ClearColor color) {
+  if (m_rootClip.extent.width == 0 || m_rootClip.extent.height == 0 ||
+      (!m_clipStack.empty() && m_clipStack.back().empty)) {
+    return;
+  }
+  vk::ClearAttachment attachment{};
+  attachment.setAspectMask(vk::ImageAspectFlagBits::eColor)
+      .setColorAttachment(0)
+      .setClearValue(vk::ClearValue{color});
+  vk::ClearRect clearRect{};
+  clearRect.setRect(m_clipStack.empty() ? m_rootClip
+                                        : m_clipStack.back().rect)
+      .setBaseArrayLayer(0)
+      .setLayerCount(1);
+  vkCmdClearAttachments(
+      static_cast<VkCommandBuffer>(m_commandBuffer), 1,
+      reinterpret_cast<VkClearAttachment const*>(&attachment),
+      1, reinterpret_cast<VkClearRect const*>(&clearRect));
+}
+
+void EGP::VulkanFrame::pushClipImpl(ClipRect clip) {
+  auto const& parent = m_clipStack.empty() ? m_rootClip
+                                           : m_clipStack.back().rect;
+  if (!m_clipStack.empty() && m_clipStack.back().empty) {
+    m_clipStack.push_back({parent, true});
+    return;
+  }
+  auto const parentRight =
+      static_cast<std::int64_t>(parent.offset.x) + parent.extent.width;
+  auto const parentBottom =
+      static_cast<std::int64_t>(parent.offset.y) + parent.extent.height;
+  auto const left = std::clamp<std::int64_t>(
+      std::max<std::int64_t>(parent.offset.x, clip.offset.x),
+      parent.offset.x, parentRight);
+  auto const top = std::clamp<std::int64_t>(
+      std::max<std::int64_t>(parent.offset.y, clip.offset.y), parent.offset.y,
+      parentBottom);
+  auto const right = std::min<std::int64_t>(
+      parentRight, static_cast<std::int64_t>(clip.offset.x) + clip.extent.width);
+  auto const bottom = std::min<std::int64_t>(
+      parentBottom,
+      static_cast<std::int64_t>(clip.offset.y) + clip.extent.height);
+  if (right <= left || bottom <= top) {
+    m_clipStack.push_back({parent, true});
+    return;
+  }
+  ClipRect intersection{
+      {static_cast<std::int32_t>(left), static_cast<std::int32_t>(top)},
+      {static_cast<std::uint32_t>(right - left),
+       static_cast<std::uint32_t>(bottom - top)}};
+  m_clipStack.push_back({intersection, false});
+  m_commandBuffer.setScissor(0, intersection);
+}
+
+void EGP::VulkanFrame::popClipImpl() {
+  if (m_clipStack.empty()) {
+    throw std::logic_error("Cannot pop the root frame clip");
+  }
+  m_clipStack.pop_back();
+  if (m_clipStack.empty()) {
+    if (m_rootClip.extent.width != 0 && m_rootClip.extent.height != 0) {
+      m_commandBuffer.setScissor(0, m_rootClip);
+    }
+  } else if (!m_clipStack.back().empty) {
+    m_commandBuffer.setScissor(0, m_clipStack.back().rect);
+  }
+}
+
+void EGP::VulkanFrame::submitImpl() noexcept {
+  if (m_submitted) return;
+  m_submitted = true;
+  if (m_renderer) m_renderer->submitFrameImpl(*this);
+}
+
+EGP::VulkanFrame EGP::VulkanRenderer::beginFrameImpl() {
+  if (m_frameActive) {
+    throw std::logic_error("A VulkanFrame is already active");
+  }
+  if (m_asyncFrameError) {
+    auto const error = *m_asyncFrameError;
+    if (m_asyncFrameErrorRecoverable) {
+      m_asyncFrameError.reset();
+      m_asyncFrameErrorRecoverable = false;
+    }
+    throw std::runtime_error("Asynchronous Vulkan frame operation failed: " +
+                             vk::to_string(error));
+  }
+  if (m_swapChainNeedsRecreation) recreateSwapChain();
+
+  auto const frameIndex = m_currentFrameIndex;
+  VkDevice const device = static_cast<VkDevice>(*m_device);
+  VkFence const fence = static_cast<VkFence>(*m_inFlightFences[frameIndex]);
+  VkResult result = vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_MAX);
+  if (result != VK_SUCCESS) {
+    throw std::runtime_error("Failed waiting for the frame fence");
+  }
+
+  std::uint32_t imageIndex = 0;
+  VkSemaphore const imageAvailable =
+      static_cast<VkSemaphore>(*m_imageAvailableSemaphores[frameIndex]);
+  result = vkAcquireNextImageKHR(
+      device, static_cast<VkSwapchainKHR>(*m_swapChain), UINT64_MAX,
+      imageAvailable, VK_NULL_HANDLE, &imageIndex);
+  if (result == VK_ERROR_OUT_OF_DATE_KHR) {
+    m_swapChainNeedsRecreation = true;
+    throw std::runtime_error("Swapchain became out of date while acquiring");
+  }
+  if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
+    throw std::runtime_error("Failed to acquire a swapchain image");
+  }
+  if (result == VK_SUBOPTIMAL_KHR) m_swapChainNeedsRecreation = true;
+
+  result = vkResetFences(device, 1, &fence);
+  if (result != VK_SUCCESS) {
+    throw std::runtime_error("Failed to reset the frame fence");
+  }
+
+  m_commandBuffers[frameIndex].reset();
+  m_commandBuffers[frameIndex].begin({});
+  VkCommandBuffer const commandBuffer =
+      static_cast<VkCommandBuffer>(*m_commandBuffers[frameIndex]);
+  VkImageMemoryBarrier toColorAttachment{
+      VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+  toColorAttachment.srcAccessMask = 0;
+  toColorAttachment.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  toColorAttachment.oldLayout =
+      m_swapChainImageInitialized[imageIndex]
+          ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+          : VK_IMAGE_LAYOUT_UNDEFINED;
+  toColorAttachment.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+  toColorAttachment.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  toColorAttachment.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  toColorAttachment.image = static_cast<VkImage>(m_swapChainImages[imageIndex]);
+  toColorAttachment.subresourceRange = {
+      VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+  vkCmdPipelineBarrier(
+      commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+      VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, nullptr, 0, nullptr,
+      1, &toColorAttachment);
+
+  vk::ClearColorValue clearColor{};
+  clearColor.float32[3] = 1.0f;
+  vk::RenderingAttachmentInfo colorAttachment{};
+  colorAttachment.setImageView(*m_swapChainImageViews[imageIndex])
+      .setImageLayout(vk::ImageLayout::eColorAttachmentOptimal)
+      .setLoadOp(vk::AttachmentLoadOp::eClear)
+      .setStoreOp(vk::AttachmentStoreOp::eStore)
+      .setClearValue(vk::ClearValue{clearColor});
+  vk::RenderingInfo renderingInfo{};
+  renderingInfo.setRenderArea({{0, 0}, m_swapChainExtent})
+      .setLayerCount(1)
+      .setColorAttachmentCount(1)
+      .setPColorAttachments(&colorAttachment);
+  m_commandBuffers[frameIndex].beginRendering(renderingInfo);
+  m_swapChainImageInitialized[imageIndex] = true;
+
+  VulkanFrame frame(*this, *m_commandBuffers[frameIndex], frameIndex,
+                    imageIndex, m_swapChainExtent);
+  m_frameActive = true;
+  return frame;
+}
+
+void EGP::VulkanRenderer::submitFrameImpl(VulkanFrame& frame) noexcept {
+  m_frameActive = false;
+  VkCommandBuffer const commandBuffer =
+      static_cast<VkCommandBuffer>(frame.m_commandBuffer);
+  VkSemaphore const waitSemaphore =
+      static_cast<VkSemaphore>(
+          *m_imageAvailableSemaphores[frame.m_frameIndex]);
+  VkPipelineStageFlags const waitStage =
+      VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+  VkFence const fence =
+      static_cast<VkFence>(*m_inFlightFences[frame.m_frameIndex]);
+  auto recoverFailedSubmission = [&](VkResult frameError) noexcept {
+    VkSubmitInfo recoveryInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+    recoveryInfo.waitSemaphoreCount = 1;
+    recoveryInfo.pWaitSemaphores = &waitSemaphore;
+    recoveryInfo.pWaitDstStageMask = &waitStage;
+    VkResult const recoveryResult =
+        vkQueueSubmit(static_cast<VkQueue>(*m_queue), 1, &recoveryInfo, fence);
+    m_asyncFrameError = static_cast<vk::Result>(
+        recoveryResult == VK_SUCCESS ? frameError : recoveryResult);
+    if (recoveryResult == VK_SUCCESS) {
+      m_swapChainNeedsRecreation = true;
+      m_asyncFrameErrorRecoverable = true;
+    } else {
+      m_asyncFrameErrorRecoverable = false;
+    }
+    m_currentFrameIndex = (frame.m_frameIndex + 1) % kMaxFramesInFlight;
+  };
+
+  vkCmdEndRendering(commandBuffer);
+  VkImageMemoryBarrier toPresent{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+  toPresent.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+  toPresent.dstAccessMask = 0;
+  toPresent.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+  toPresent.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+  toPresent.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  toPresent.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  toPresent.image =
+      static_cast<VkImage>(m_swapChainImages[frame.m_imageIndex]);
+  toPresent.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+  vkCmdPipelineBarrier(
+      commandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+      VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1,
+      &toPresent);
+
+  VkResult result = vkEndCommandBuffer(commandBuffer);
+  if (result != VK_SUCCESS) {
+    recoverFailedSubmission(result);
+    return;
+  }
+
+  VkSemaphore const signalSemaphore =
+      static_cast<VkSemaphore>(
+          *m_renderFinishedSemaphores[frame.m_frameIndex]);
+  VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+  submitInfo.waitSemaphoreCount = 1;
+  submitInfo.pWaitSemaphores = &waitSemaphore;
+  submitInfo.pWaitDstStageMask = &waitStage;
+  submitInfo.commandBufferCount = 1;
+  submitInfo.pCommandBuffers = &commandBuffer;
+  submitInfo.signalSemaphoreCount = 1;
+  submitInfo.pSignalSemaphores = &signalSemaphore;
+  result = vkQueueSubmit(static_cast<VkQueue>(*m_queue), 1, &submitInfo, fence);
+  if (result != VK_SUCCESS) {
+    recoverFailedSubmission(result);
+    return;
+  }
+
+  VkSwapchainKHR const swapChain = static_cast<VkSwapchainKHR>(*m_swapChain);
+  VkPresentInfoKHR presentInfo{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+  presentInfo.waitSemaphoreCount = 1;
+  presentInfo.pWaitSemaphores = &signalSemaphore;
+  presentInfo.swapchainCount = 1;
+  presentInfo.pSwapchains = &swapChain;
+  presentInfo.pImageIndices = &frame.m_imageIndex;
+  result = vkQueuePresentKHR(static_cast<VkQueue>(*m_queue), &presentInfo);
+  if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR) {
+    m_swapChainNeedsRecreation = true;
+  } else if (result != VK_SUCCESS) {
+    m_asyncFrameError = static_cast<vk::Result>(result);
+    m_asyncFrameErrorRecoverable = false;
+  }
+  m_currentFrameIndex = (frame.m_frameIndex + 1) % kMaxFramesInFlight;
+}
+
+void EGP::VulkanRenderer::createCommandResources() {
+  vk::CommandPoolCreateInfo poolInfo{};
+  poolInfo.setFlags(vk::CommandPoolCreateFlagBits::eResetCommandBuffer)
+      .setQueueFamilyIndex(m_queueFamilyIndex);
+  m_commandPool = vk::raii::CommandPool(m_device, poolInfo);
+
+  vk::CommandBufferAllocateInfo allocateInfo{};
+  allocateInfo.setCommandPool(*m_commandPool)
+      .setLevel(vk::CommandBufferLevel::ePrimary)
+      .setCommandBufferCount(kMaxFramesInFlight);
+  m_commandBuffers = m_device.allocateCommandBuffers(allocateInfo);
+
+  vk::SemaphoreCreateInfo semaphoreInfo{};
+  vk::FenceCreateInfo fenceInfo{};
+  fenceInfo.setFlags(vk::FenceCreateFlagBits::eSignaled);
+  for (std::uint32_t i = 0; i < kMaxFramesInFlight; ++i) {
+    m_imageAvailableSemaphores.emplace_back(m_device, semaphoreInfo);
+    m_renderFinishedSemaphores.emplace_back(m_device, semaphoreInfo);
+    m_inFlightFences.emplace_back(m_device, fenceInfo);
+  }
+}
+
+void EGP::VulkanRenderer::recreateSwapChain() {
+  m_device.waitIdle();
+  m_swapChainImageViews.clear();
+  m_swapChain = nullptr;
+  createSwapChain();
+  createImageViews();
+  m_swapChainImageInitialized.assign(m_swapChainImages.size(), false);
+  m_swapChainNeedsRecreation = false;
 }
 
 vk::SurfaceFormatKHR EGP::VulkanRenderer::chooseSwapSurfaceFormat(
@@ -346,12 +678,28 @@ EGP::VulkanRenderer::VulkanRenderer(
   getSurfaceFunction = std::move(getSurface);
 }
 
+EGP::VulkanRenderer::~VulkanRenderer() noexcept {
+  VkDevice const device = static_cast<VkDevice>(*m_device);
+  if (device == VK_NULL_HANDLE) return;
+  VkResult const result = vkDeviceWaitIdle(device);
+  if (result != VK_SUCCESS) {
+    std::cerr << "Failed waiting for Vulkan device before destruction: "
+              << vk::to_string(static_cast<vk::Result>(result)) << std::endl;
+  }
+}
+
 void EGP::VulkanRenderer::makeInstance(
     std::function<const std::vector<const char*>()>
+        getRequiredInstanceExtensions,
+    std::function<const std::vector<const char*>()>
         getRequiredDeviceExtensions) {
-  std::call_once(instanceInitFlag, [&getRequiredDeviceExtensions]() {
+  std::call_once(instanceInitFlag,
+                 [&getRequiredInstanceExtensions,
+                  &getRequiredDeviceExtensions]() {
     getRequiredDeviceExtensionsFunction =
         std::move(getRequiredDeviceExtensions);
+    getRequiredInstanceExtensionsFunction =
+        std::move(getRequiredInstanceExtensions);
     createInstance();
     setupDebugMessenger();
     instanceInitialized.store(true, std::memory_order_release);

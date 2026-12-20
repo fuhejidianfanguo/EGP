@@ -6,13 +6,13 @@ namespace {}  // namespace
 namespace EGP {
 
 Engine::Engine() {
-  VulkanRenderer::makeInstance([]() -> const std::vector<const char*> {
-    auto extensions = sf::Vulkan::getGraphicsRequiredInstanceExtensions();
-    if (EGP::config::is_debug) {
-      extensions.push_back(vk::EXTDebugUtilsExtensionName);
-    }
-    return extensions;
-  });
+  VulkanRenderer::makeInstance(
+      []() -> const std::vector<const char*> {
+        return sf::Vulkan::getGraphicsRequiredInstanceExtensions();
+      },
+      []() -> const std::vector<const char*> {
+        return {vk::KHRSwapchainExtensionName};
+      });
   m_window.emplace();
   m_window->create();
   m_renderer.emplace(
