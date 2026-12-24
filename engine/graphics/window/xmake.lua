@@ -1,0 +1,7 @@
+target("EGP_window")
+    set_kind("static")
+    add_files("src/**.cpp")
+    add_headerfiles("include/**.hpp")
+    add_includedirs("include", {public = true})
+    add_deps("EGP_core", "EGP_common")
+    add_packages("sfml")

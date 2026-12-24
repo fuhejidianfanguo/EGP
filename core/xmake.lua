@@ -1,0 +1,5 @@
+target("EGP_core")
+    set_kind("static")
+    add_files("src/**.cpp")
+    add_headerfiles("include/**.hpp")
+    add_includedirs("include", {public = true})
