@@ -1,0 +1,14 @@
+[package]
+name = "egp-window"
+
+[build]
+sources = ["src/**/*.cpp"]
+include_dirs = ["include"]
+
+[targets.window]
+kind = "lib"
+
+[dependencies]
+egp-common = { path = "../../../common" }
+egp-core = { path = "../../../core" }
+egp-vcpkg = { path = "../../../mcpp/vcpkg" }

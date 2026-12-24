@@ -1,0 +1,9 @@
+[package]
+name = "egp-core"
+
+[build]
+sources = ["src/**/*.cpp"]
+include_dirs = ["include"]
+
+[targets.core]
+kind = "lib"

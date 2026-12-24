@@ -1,0 +1,15 @@
+[package]
+name = "egp-vulkan-renderer"
+
+[build]
+sources = ["src/**/*.cpp"]
+include_dirs = ["include"]
+defines = ["EGP_VULKAN_FOUND"]
+
+[targets.vulkan-renderer]
+kind = "lib"
+
+[dependencies]
+egp-common = { path = "../../../common" }
+egp-core = { path = "../../../core" }
+egp-vcpkg = { path = "../../../mcpp/vcpkg" }

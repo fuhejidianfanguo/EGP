@@ -1,0 +1,14 @@
+[package]
+name = "egp-vcpkg"
+
+[build]
+include_dirs = ["../../target/vcpkg/x64-linux/include"]
+
+[target.x86_64-windows-gnu.build]
+include_dirs = ["../../target/vcpkg/x64-mingw-dynamic/include"]
+
+[target.x86_64-windows-msvc.build]
+include_dirs = ["../../target/vcpkg/x64-windows/include"]
+
+[targets.vcpkg]
+kind = "lib"

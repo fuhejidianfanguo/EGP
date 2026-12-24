@@ -1,0 +1,8 @@
+[package]
+name = "egp-common"
+
+[build]
+include_dirs = ["include"]
+
+[targets.common]
+kind = "lib"
