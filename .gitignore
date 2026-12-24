@@ -1,5 +1,5 @@
 /build
-/target
+target/
 /docs
 /.cache
 /.vscode
