@@ -4,6 +4,7 @@
 #include <bitset>
 #include <concepts>
 #include <cstddef>
+#include <stdexcept>
 
 namespace EGP {
 

@@ -2,6 +2,7 @@
 name = "egp-vcpkg"
 
 [build]
+sources = ["src/**/*.cpp"]
 include_dirs = ["../../target/vcpkg/x64-linux/include"]
 
 [target.x86_64-windows-gnu.build]

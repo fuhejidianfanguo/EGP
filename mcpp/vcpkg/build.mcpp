@@ -71,7 +71,7 @@ int main() {
 
     mcpp::action install;
     install.id = "vcpkg:install";
-    install.role = mcpp::roles::prepare;
+    install.role = mcpp::roles::source;
     install.arg(vcpkgPath.c_str())
         .arg("install")
         .arg("--triplet")
@@ -89,8 +89,23 @@ int main() {
     const std::filesystem::path libraryDirectory = tripletPrefix / "lib";
     const std::string libraryPath = libraryDirectory.string();
     mcpp::link_search(libraryPath.c_str());
-    mcpp::link_lib("sfml-window");
-    mcpp::link_lib("sfml-system");
+    const bool staticSfml = triplet == "x64-linux";
+    if (staticSfml) {
+        mcpp::link_lib("sfml-window-s");
+        mcpp::link_lib("X11");
+        mcpp::link_lib("Xrandr");
+        mcpp::link_lib("Xcursor");
+        mcpp::link_lib("Xi");
+        mcpp::link_lib("sfml-system-s");
+        mcpp::link_lib("GL");
+        mcpp::link_lib("udev");
+        mcpp::link_lib("dl");
+        mcpp::link_lib("pthread");
+        mcpp::link_lib("rt");
+    } else {
+        mcpp::link_lib("sfml-window");
+        mcpp::link_lib("sfml-system");
+    }
     mcpp::link_lib(loaderLibrary.c_str());
 
     if (windows) {
