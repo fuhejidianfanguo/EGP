@@ -1,0 +1,9 @@
+[package]
+name = "egp-graphics"
+
+[targets.graphics]
+kind = "lib"
+
+[dependencies]
+egp-vulkan-renderer = { path = "VulkanRenderer" }
+egp-window = { path = "window" }

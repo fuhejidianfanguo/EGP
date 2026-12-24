@@ -1,0 +1,15 @@
+[package]
+name = "egp-app"
+
+[build]
+sources = ["src/**/*.cpp"]
+include_dirs = ["include"]
+
+[targets.EGP_app]
+kind = "bin"
+main = "main.cpp"
+
+[dependencies]
+egp-core = { path = "../core" }
+egp-ui = { path = "../ui" }
+egp-engine = { path = "../engine" }

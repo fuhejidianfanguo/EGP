@@ -1,0 +1,119 @@
+import mcpp;
+import std;
+
+int main() {
+    const char* targetEnv = std::getenv("MCPP_TARGET");
+    const char* targetOsEnv = std::getenv("MCPP_TARGET_OS");
+    const char* targetArchEnv = std::getenv("MCPP_TARGET_ARCH");
+    const char* targetAbiEnv = std::getenv("MCPP_TARGET_ENV");
+    const char* vcpkgRootEnv = std::getenv("VCPKG_ROOT");
+
+    if (!targetEnv || !*targetEnv || !targetOsEnv || !targetArchEnv ||
+        !targetAbiEnv) {
+        std::println(std::cerr, "mcpp did not provide the target environment");
+        return 1;
+    }
+
+    const std::string_view target = targetEnv;
+    const std::string_view targetOs = targetOsEnv;
+    const std::string_view targetArch = targetArchEnv;
+    const std::string_view targetAbi = targetAbiEnv;
+    std::string triplet;
+    std::string loaderLibrary;
+    const bool windows = targetOs == "windows";
+
+    if (targetArch == "x86_64" && targetOs == "linux" &&
+        targetAbi == "gnu") {
+        triplet = "x64-linux";
+        loaderLibrary = "vulkan";
+    } else if (targetArch == "x86_64" && windows &&
+               targetAbi == "gnu") {
+        triplet = "x64-mingw-dynamic";
+        loaderLibrary = "vulkan-1";
+    } else if (targetArch == "x86_64" && windows &&
+               targetAbi == "msvc") {
+        triplet = "x64-windows";
+        loaderLibrary = "vulkan-1";
+    } else {
+        std::println(std::cerr, "No vcpkg triplet mapping for MCPP_TARGET={}", target);
+        return 1;
+    }
+
+    if (!vcpkgRootEnv || !*vcpkgRootEnv) {
+        std::println(std::cerr, "Set VCPKG_ROOT to the vcpkg installation directory");
+        return 1;
+    }
+
+    const std::filesystem::path vcpkgRoot(vcpkgRootEnv);
+#if defined(_WIN32)
+    const std::filesystem::path vcpkg = vcpkgRoot / "vcpkg.exe";
+#else
+    const std::filesystem::path vcpkg = vcpkgRoot / "vcpkg";
+#endif
+    if (!std::filesystem::is_regular_file(vcpkg)) {
+        std::println(std::cerr, "vcpkg executable not found: {}", vcpkg.string());
+        return 1;
+    }
+
+    mcpp::rerun_if_env_changed("VCPKG_ROOT");
+
+    const std::filesystem::path packageRoot(mcpp::manifest_dir());
+    const std::filesystem::path projectRoot =
+        std::filesystem::absolute(packageRoot / "../..").lexically_normal();
+    const std::filesystem::path prefix = projectRoot / "target/vcpkg";
+    const std::filesystem::path stamp =
+        std::filesystem::path(mcpp::out_dir()) / "vcpkg-install.stamp";
+    const std::string vcpkgPath = vcpkg.string();
+    const std::string projectRootPath = projectRoot.string();
+    const std::string manifestPath = (projectRoot / "vcpkg.json").string();
+    const std::string prefixPath = prefix.string();
+    const std::string stampPath = stamp.string();
+
+    mcpp::action install;
+    install.id = "vcpkg:install";
+    install.role = mcpp::roles::source;
+    install.arg(vcpkgPath.c_str())
+        .arg("install")
+        .arg("--triplet")
+        .arg(triplet.c_str())
+        .arg("--x-install-root")
+        .arg(prefixPath.c_str())
+        .cwd(projectRootPath.c_str())
+        .input(vcpkgPath.c_str())
+        .input(manifestPath.c_str())
+        .output(stampPath.c_str())
+        .output_dir(prefixPath.c_str())
+        .submit();
+
+    const std::filesystem::path tripletPrefix = prefix / triplet;
+    const std::filesystem::path libraryDirectory = tripletPrefix / "lib";
+    const std::string libraryPath = libraryDirectory.string();
+    mcpp::link_search(libraryPath.c_str());
+    const bool staticSfml = triplet == "x64-linux";
+    if (staticSfml) {
+        mcpp::link_lib("sfml-window-s");
+        mcpp::link_lib("X11");
+        mcpp::link_lib("Xrandr");
+        mcpp::link_lib("Xcursor");
+        mcpp::link_lib("Xi");
+        mcpp::link_lib("sfml-system-s");
+        mcpp::link_lib("GL");
+        mcpp::link_lib("udev");
+        mcpp::link_lib("dl");
+        mcpp::link_lib("pthread");
+        mcpp::link_lib("rt");
+    } else {
+        mcpp::link_lib("sfml-window");
+        mcpp::link_lib("sfml-system");
+    }
+    mcpp::link_lib(loaderLibrary.c_str());
+
+    if (windows) {
+        const std::string runtimePath = (tripletPrefix / "bin").string();
+        mcpp::runtime_search_dir(runtimePath.c_str());
+    } else {
+        mcpp::runtime_search_dir(libraryPath.c_str());
+    }
+
+    return 0;
+}

@@ -1,0 +1,13 @@
+[package]
+name = "egp-ui"
+
+[build]
+sources = ["src/**/*.cpp"]
+include_dirs = ["include"]
+
+[targets.ui]
+kind = "lib"
+
+[dependencies]
+egp-core = { path = "../core" }
+egp-graphics = { path = "../engine/graphics" }

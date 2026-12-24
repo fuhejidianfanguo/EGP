@@ -1,0 +1,13 @@
+[package]
+name = "egp-engine"
+
+[build]
+sources = ["src/**/*.cpp"]
+include_dirs = ["include"]
+
+[targets.engine]
+kind = "lib"
+
+[dependencies]
+egp-core = { path = "../core" }
+egp-graphics = { path = "graphics" }

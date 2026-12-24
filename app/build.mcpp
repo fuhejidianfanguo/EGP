@@ -1,0 +1,32 @@
+import mcpp;
+import std;
+
+int main() {
+    const char* targetOsEnv = std::getenv("MCPP_TARGET_OS");
+    const char* targetAbiEnv = std::getenv("MCPP_TARGET_ENV");
+    const char* profileEnv = std::getenv("MCPP_PROFILE");
+
+    if (!targetOsEnv || !*targetOsEnv || !targetAbiEnv || !*targetAbiEnv) {
+        std::println(std::cerr, "mcpp did not provide the target environment");
+        return 1;
+    }
+
+    if (std::string_view(targetOsEnv) != "windows") {
+        return 0;
+    }
+
+    if (std::string_view(targetAbiEnv) == "msvc") {
+        if (profileEnv && std::string_view(profileEnv) == "release") {
+            mcpp::windows_subsystem("EGP_app", "windows");
+            mcpp::windows_entry("EGP_app", "main");
+        }
+    } else if (std::string_view(targetAbiEnv) == "gnu") {
+        mcpp::link_flag("-static-libgcc");
+        mcpp::link_flag("-static-libstdc++");
+        if (profileEnv && std::string_view(profileEnv) == "release") {
+            mcpp::windows_subsystem("EGP_app", "windows");
+        }
+    }
+
+    return 0;
+}
