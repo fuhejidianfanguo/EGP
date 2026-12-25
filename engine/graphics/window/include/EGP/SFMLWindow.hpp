@@ -1,4 +1,7 @@
 ﻿#pragma once
+#include <optional>
+#include <string>
+#include <utility>
 #include <EGP/DataStructs/KeyCode.hpp>
 #include <EGP/Event.hpp>
 #include <EGP/KeyboardState.hpp>
@@ -8,8 +11,6 @@
 #include <SFML/Window/VideoMode.hpp>
 #include <SFML/Window/Vulkan.hpp>
 #include <SFML/Window/WindowBase.hpp>
-#include <optional>
-#include <utility>
 
 namespace EGP::window {
 class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {

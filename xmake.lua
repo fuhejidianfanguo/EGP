@@ -25,19 +25,7 @@ rule("windows.codepage")
 rule_end()
 
 add_requires("gtest", "glslang", "nlohmann_json")
-add_requires("opencv", {
-    configs = {
-        eigen = false,
-        ffmpeg = false,
-        jpeg = true,
-        opengl = false,
-        png = true,
-        protobuf = false,
-        quirc = false,
-        tiff = true,
-        webp = false
-    }
-})
+
 add_requires("sfml 3.x", {
     configs = {
         audio = false,

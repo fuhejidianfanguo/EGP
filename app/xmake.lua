@@ -5,6 +5,7 @@ target("EGP_app")
     add_deps("EGP_core", "EGP_ui", "EGP_engine")
 
     if is_plat("mingw") then
+        add_links("stdc++exp")
         add_ldflags("-static-libgcc", "-static-libstdc++", {force = true})
     end
 
