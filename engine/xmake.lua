@@ -2,6 +2,7 @@ includes("graphics")
 
 target("EGP_engine")
     set_kind("static")
+    add_rules("windows.codepage")
     add_files("src/**.cpp")
     add_headerfiles("include/**.hpp")
     add_includedirs("include", {public = true})

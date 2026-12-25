@@ -15,8 +15,7 @@ class Engine {
   std::optional<VulkanRenderer> m_renderer = std::nullopt;
   KeyCallbackRegistry m_viewportCallbacks;
   KeyCallbackRegistry m_uiCallbacks;
-  bool is_ui_mode = true;  // UI模式，若为true，理应令系统支持CJK
-                           // IME及直接输入英文，反之触发Event。
+  bool is_ui_mode = true;
   KeyMask m_prevMask{};
 
  public:

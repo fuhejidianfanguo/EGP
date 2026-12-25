@@ -1,5 +1,6 @@
 target("EGP_app")
     set_kind("binary")
+    add_rules("windows.codepage")
     add_files("main.cpp", "src/**.cpp")
     add_deps("EGP_core", "EGP_ui", "EGP_engine")
 

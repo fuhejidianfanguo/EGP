@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <EGP/DataStructs/KeyCode.hpp>
 #include <EGP/Event.hpp>
 #include <EGP/KeyboardState.hpp>
