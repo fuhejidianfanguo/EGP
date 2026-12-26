@@ -17,6 +17,7 @@ class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {
   friend class WindowBase<SFMLWindow>;
   std::optional<sf::WindowBase> m_window = std::nullopt;
   std::string m_applicationName = "Application";
+  EGP::KeyboardState m_keyboardState;
 
   // implementation of the CRTP collection
 
@@ -36,8 +37,6 @@ class SFMLWindow : public impl::window::WindowBase<SFMLWindow> {
   auto getNativeWindowHandleImpl() const;
 
  public:
-  EGP::KeyboardState m_keyboardState;
-
   /// @brief 关闭窗口
   auto close() { m_window->close(); }
 

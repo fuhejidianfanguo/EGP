@@ -683,10 +683,8 @@ EGP::VulkanRenderer::~VulkanRenderer() noexcept {
 }
 
 void EGP::VulkanRenderer::makeInstance(
-    std::function<const std::vector<const char*>()>
-        getRequiredInstanceExtensions,
-    std::function<const std::vector<const char*>()>
-        getRequiredDeviceExtensions) {
+    std::function<std::vector<const char*>()> getRequiredInstanceExtensions,
+    std::function<std::vector<const char*>()> getRequiredDeviceExtensions) {
   std::call_once(instanceInitFlag, [&getRequiredInstanceExtensions,
                                     &getRequiredDeviceExtensions]() {
     getRequiredDeviceExtensionsFunction =
@@ -696,7 +694,6 @@ void EGP::VulkanRenderer::makeInstance(
     createInstance();
     setupDebugMessenger();
     instanceInitialized.store(true, std::memory_order_release);
-    ;
   });
 }
 

@@ -103,9 +103,9 @@ class VulkanRenderer : public impl::renderer::Renderer {
   inline static std::once_flag instanceInitFlag;
   inline static std::atomic<bool> instanceInitialized{false};
 
-  inline static std::function<const std::vector<const char*>()>
+  inline static std::function<std::vector<const char*>()>
       getRequiredInstanceExtensionsFunction;
-  inline static std::function<const std::vector<const char*>()>
+  inline static std::function<std::vector<const char*>()>
       getRequiredDeviceExtensionsFunction;
 
   VulkanRenderer& initContextImpl();
@@ -118,7 +118,6 @@ class VulkanRenderer : public impl::renderer::Renderer {
   void createCommandResources();
   void recreateSwapChain();
 
- public:
   std::function<std::pair<std::uint32_t, std::uint32_t>()>
       getFramebufferSizeFunction;
   std::function<vk::SurfaceKHR()> getSurfaceFunction;
@@ -154,13 +153,16 @@ class VulkanRenderer : public impl::renderer::Renderer {
   /// @brief Make VulkanRenderer instance
   /// @param getRequiredInstanceExtensions Window-system required instance
   /// extensions
-  /// @param getRequiredDeviceExtensions Device-required extensions
+  /// @param getRequiredDeviceExtensions Device-required extensions. Defaults
+  /// to the swapchain extension, which a Vulkan renderer always requires.
   ///
   static void makeInstance(
-      std::function<const std::vector<const char*>()>
+      std::function<std::vector<const char*>()>
           getRequiredInstanceExtensions,
-      std::function<const std::vector<const char*>()>
-          getRequiredDeviceExtensions);
+      std::function<std::vector<const char*>()>
+          getRequiredDeviceExtensions = [] {
+        return std::vector<const char*>{vk::KHRSwapchainExtensionName};
+      });
   VulkanRenderer(const VulkanRenderer&) = delete;
   VulkanRenderer& operator=(const VulkanRenderer&) = delete;
   VulkanRenderer(VulkanRenderer&&) noexcept = delete;
@@ -170,6 +172,17 @@ class VulkanRenderer : public impl::renderer::Renderer {
   VulkanRenderer& setFramebufferSizeGetter(
       std::function<std::pair<std::uint32_t, std::uint32_t>()> getter) {
     getFramebufferSizeFunction = std::move(getter);
+    return *this;
+  }
+
+  VulkanRenderer& setFramebufferSizeFunction(
+      std::function<std::pair<std::uint32_t, std::uint32_t>()> function) {
+    getFramebufferSizeFunction = std::move(function);
+    return *this;
+  }
+
+  VulkanRenderer& setSurfaceFunction(std::function<vk::SurfaceKHR()> function) {
+    getSurfaceFunction = std::move(function);
     return *this;
   }
 

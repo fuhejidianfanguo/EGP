@@ -10,22 +10,15 @@ namespace EGP {
 
 Engine::Engine() {
   VulkanRenderer::makeInstance(
-      []() -> const std::vector<const char*> {
-        return sf::Vulkan::getGraphicsRequiredInstanceExtensions();
-      },
-      []() -> const std::vector<const char*> {
-        return {vk::KHRSwapchainExtensionName};
-      });
+      &sf::Vulkan::getGraphicsRequiredInstanceExtensions);
   m_window.emplace();
+  m_window->setApplicationName(m_config.applicationName);
   m_window->create();
-  m_renderer.emplace(
-      [this]() -> std::pair<std::uint32_t, std::uint32_t> {
-        return m_window->getFramebufferSize();
-      },
-      [this]() -> vk::SurfaceKHR {
-        return m_window->createSurface(
-            static_cast<VkInstance>(m_renderer->getVkInstance()));
-      });
+  m_renderer.emplace([this] { return m_window->getFramebufferSize(); },
+                     [this] {
+                       return m_window->createSurface(static_cast<VkInstance>(
+                           m_renderer->getVkInstance()));
+                     });
   m_renderer->initContext();
 }
 
