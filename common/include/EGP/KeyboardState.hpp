@@ -28,10 +28,14 @@ constexpr bool hasDuplicateKeys(Keys... keys) {
   KeyMask seen;
   bool dup = false;
   auto check = [&](DataStructs::KeyCode k) {
-    if (seen.test(static_cast<std::size_t>(k))) {
+    const auto index = static_cast<std::size_t>(k);
+    if (index >= seen.size()) {
+      return;
+    }
+    if (seen.test(index)) {
       dup = true;
     } else {
-      seen.set(static_cast<std::size_t>(k), true);
+      seen.set(index, true);
     }
   };
   (check(keys), ...);
@@ -45,7 +49,12 @@ KeyMask makeMaskRuntime(Keys... keys) {
     throw std::invalid_argument("makeMaskRuntime: duplicate keys");
   }
   KeyMask mask;
-  (mask.set(static_cast<std::size_t>(keys), true), ...);
+  for (const auto k : {keys...}) {
+    const auto index = static_cast<std::size_t>(k);
+    if (index < mask.size()) {
+      mask.set(index, true);
+    }
+  }
   return mask;
 }
 
@@ -57,7 +66,12 @@ consteval KeyMask makeMask(Keys... keys) {
     throw "makeMask: duplicate keys";
   }
   KeyMask mask;
-  (mask.set(static_cast<std::size_t>(keys), true), ...);
+  for (const auto k : {keys...}) {
+    const auto index = static_cast<std::size_t>(k);
+    if (index < mask.size()) {
+      mask.set(index, true);
+    }
+  }
   return mask;
 }
 
