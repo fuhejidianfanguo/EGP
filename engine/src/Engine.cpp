@@ -1,4 +1,7 @@
 #include <EGP/Engine.hpp>
+#include <cstdlib>
+#include <exception>
+#include <iostream>
 #include <type_traits>
 
 namespace {}  // namespace
@@ -37,7 +40,7 @@ void Engine::updateMasks() {
   m_prevMask = cur;
 }
 
-void Engine::run() {
+int Engine::run() try {
   while (m_window.has_value() && m_window->isOpen()) {
     while (const std::optional<EGP::Event> event = m_window->pollEvent()) {
       std::visit(
@@ -56,6 +59,13 @@ void Engine::run() {
     m_window->switchKeyboardState();
     updateMasks();
   }
+  return EXIT_SUCCESS;
+} catch (std::exception& error) {
+  std::cerr << "Exception: " << error.what() << std::endl;
+  return EXIT_FAILURE;
+} catch (...) {
+  std::cerr << "Unknown Exception." << std::endl;
+  return EXIT_FAILURE;
 }
 
 void Engine::onUIKeyPress(EGP::DataStructs::KeyCode key, Callback callback) {
@@ -90,5 +100,20 @@ void Engine::onViewportKeyHold(EGP::DataStructs::KeyCode key,
 
 void Engine::onViewportKeyHold(KeyMask keyMask, Callback callback) {
   m_viewportCallbacks.onKeyHold(keyMask, std::move(callback));
+}
+
+EngineConfig& EngineConfig::setWindowHeight(uint32_t height) {
+  windowHeight = height;
+  return *this;
+}
+
+EngineConfig& EngineConfig::setWindowWidth(uint32_t width) {
+  windowWidth = width;
+  return *this;
+}
+
+EngineConfig& EngineConfig::setApplicationName(std::string name) {
+  applicationName = std::move(name);
+  return *this;
 }
 }  // namespace EGP

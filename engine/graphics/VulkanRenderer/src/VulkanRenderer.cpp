@@ -160,7 +160,8 @@ void EGP::VulkanRenderer::createLogicalDevice() {
       .setExtendedDynamicState(true);
 
   // create a Device
-  float queuePriority = 0.5f;
+  constexpr float kQueuePriority = 0.5f;
+  float queuePriority = kQueuePriority;
   vk::DeviceQueueCreateInfo deviceQueueCreateInfo{};
   deviceQueueCreateInfo.setQueueFamilyIndex(queueIndex)
       .setQueueCount(1)
@@ -311,7 +312,8 @@ EGP::VulkanFrame::VulkanFrame(VulkanRenderer& renderer,
 
 EGP::VulkanFrame::VulkanFrame(VulkanFrame&& other) noexcept
     : m_renderer(std::exchange(other.m_renderer, nullptr)),
-      m_commandBuffer(std::exchange(other.m_commandBuffer, vk::CommandBuffer{})),
+      m_commandBuffer(
+          std::exchange(other.m_commandBuffer, vk::CommandBuffer{})),
       m_frameIndex(other.m_frameIndex),
       m_imageIndex(other.m_imageIndex),
       m_rootClip(other.m_rootClip),
@@ -322,8 +324,7 @@ EGP::VulkanFrame& EGP::VulkanFrame::operator=(VulkanFrame&& other) noexcept {
   if (this == &other) return *this;
   if (!m_submitted) submitImpl();
   m_renderer = std::exchange(other.m_renderer, nullptr);
-  m_commandBuffer =
-      std::exchange(other.m_commandBuffer, vk::CommandBuffer{});
+  m_commandBuffer = std::exchange(other.m_commandBuffer, vk::CommandBuffer{});
   m_frameIndex = other.m_frameIndex;
   m_imageIndex = other.m_imageIndex;
   m_rootClip = other.m_rootClip;
@@ -346,19 +347,17 @@ void EGP::VulkanFrame::clearImpl(ClearColor color) {
       .setColorAttachment(0)
       .setClearValue(vk::ClearValue{color});
   vk::ClearRect clearRect{};
-  clearRect.setRect(m_clipStack.empty() ? m_rootClip
-                                        : m_clipStack.back().rect)
+  clearRect.setRect(m_clipStack.empty() ? m_rootClip : m_clipStack.back().rect)
       .setBaseArrayLayer(0)
       .setLayerCount(1);
-  vkCmdClearAttachments(
-      static_cast<VkCommandBuffer>(m_commandBuffer), 1,
-      reinterpret_cast<VkClearAttachment const*>(&attachment),
-      1, reinterpret_cast<VkClearRect const*>(&clearRect));
+  vkCmdClearAttachments(static_cast<VkCommandBuffer>(m_commandBuffer), 1,
+                        reinterpret_cast<VkClearAttachment const*>(&attachment),
+                        1, reinterpret_cast<VkClearRect const*>(&clearRect));
 }
 
 void EGP::VulkanFrame::pushClipImpl(ClipRect clip) {
-  auto const& parent = m_clipStack.empty() ? m_rootClip
-                                           : m_clipStack.back().rect;
+  auto const& parent =
+      m_clipStack.empty() ? m_rootClip : m_clipStack.back().rect;
   if (!m_clipStack.empty() && m_clipStack.back().empty) {
     m_clipStack.push_back({parent, true});
     return;
@@ -368,13 +367,14 @@ void EGP::VulkanFrame::pushClipImpl(ClipRect clip) {
   auto const parentBottom =
       static_cast<std::int64_t>(parent.offset.y) + parent.extent.height;
   auto const left = std::clamp<std::int64_t>(
-      std::max<std::int64_t>(parent.offset.x, clip.offset.x),
-      parent.offset.x, parentRight);
+      std::max<std::int64_t>(parent.offset.x, clip.offset.x), parent.offset.x,
+      parentRight);
   auto const top = std::clamp<std::int64_t>(
       std::max<std::int64_t>(parent.offset.y, clip.offset.y), parent.offset.y,
       parentBottom);
   auto const right = std::min<std::int64_t>(
-      parentRight, static_cast<std::int64_t>(clip.offset.x) + clip.extent.width);
+      parentRight,
+      static_cast<std::int64_t>(clip.offset.x) + clip.extent.width);
   auto const bottom = std::min<std::int64_t>(
       parentBottom,
       static_cast<std::int64_t>(clip.offset.y) + clip.extent.height);
@@ -461,20 +461,17 @@ EGP::VulkanFrame EGP::VulkanRenderer::beginFrameImpl() {
       VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
   toColorAttachment.srcAccessMask = 0;
   toColorAttachment.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-  toColorAttachment.oldLayout =
-      m_swapChainImageInitialized[imageIndex]
-          ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
-          : VK_IMAGE_LAYOUT_UNDEFINED;
+  toColorAttachment.oldLayout = m_swapChainImageInitialized[imageIndex]
+                                    ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+                                    : VK_IMAGE_LAYOUT_UNDEFINED;
   toColorAttachment.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
   toColorAttachment.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
   toColorAttachment.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
   toColorAttachment.image = static_cast<VkImage>(m_swapChainImages[imageIndex]);
-  toColorAttachment.subresourceRange = {
-      VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-  vkCmdPipelineBarrier(
-      commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-      VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0, nullptr, 0, nullptr,
-      1, &toColorAttachment);
+  toColorAttachment.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+  vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, 0,
+                       nullptr, 0, nullptr, 1, &toColorAttachment);
 
   vk::ClearColorValue clearColor{};
   clearColor.float32[3] = 1.0f;
@@ -503,8 +500,7 @@ void EGP::VulkanRenderer::submitFrameImpl(VulkanFrame& frame) noexcept {
   VkCommandBuffer const commandBuffer =
       static_cast<VkCommandBuffer>(frame.m_commandBuffer);
   VkSemaphore const waitSemaphore =
-      static_cast<VkSemaphore>(
-          *m_imageAvailableSemaphores[frame.m_frameIndex]);
+      static_cast<VkSemaphore>(*m_imageAvailableSemaphores[frame.m_frameIndex]);
   VkPipelineStageFlags const waitStage =
       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
   VkFence const fence =
@@ -535,13 +531,12 @@ void EGP::VulkanRenderer::submitFrameImpl(VulkanFrame& frame) noexcept {
   toPresent.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
   toPresent.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
   toPresent.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-  toPresent.image =
-      static_cast<VkImage>(m_swapChainImages[frame.m_imageIndex]);
+  toPresent.image = static_cast<VkImage>(m_swapChainImages[frame.m_imageIndex]);
   toPresent.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-  vkCmdPipelineBarrier(
-      commandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-      VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1,
-      &toPresent);
+  vkCmdPipelineBarrier(commandBuffer,
+                       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                       VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0,
+                       nullptr, 1, &toPresent);
 
   VkResult result = vkEndCommandBuffer(commandBuffer);
   if (result != VK_SUCCESS) {
@@ -550,8 +545,7 @@ void EGP::VulkanRenderer::submitFrameImpl(VulkanFrame& frame) noexcept {
   }
 
   VkSemaphore const signalSemaphore =
-      static_cast<VkSemaphore>(
-          *m_renderFinishedSemaphores[frame.m_frameIndex]);
+      static_cast<VkSemaphore>(*m_renderFinishedSemaphores[frame.m_frameIndex]);
   VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
   submitInfo.waitSemaphoreCount = 1;
   submitInfo.pWaitSemaphores = &waitSemaphore;
@@ -693,9 +687,8 @@ void EGP::VulkanRenderer::makeInstance(
         getRequiredInstanceExtensions,
     std::function<const std::vector<const char*>()>
         getRequiredDeviceExtensions) {
-  std::call_once(instanceInitFlag,
-                 [&getRequiredInstanceExtensions,
-                  &getRequiredDeviceExtensions]() {
+  std::call_once(instanceInitFlag, [&getRequiredInstanceExtensions,
+                                    &getRequiredDeviceExtensions]() {
     getRequiredDeviceExtensionsFunction =
         std::move(getRequiredDeviceExtensions);
     getRequiredInstanceExtensionsFunction =

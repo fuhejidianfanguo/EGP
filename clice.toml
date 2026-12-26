@@ -1,2 +1,7 @@
 [[rules]]
-compile_commands = [".vscode/compile_commands.json"]
+compile_commands = [
+  ".vscode/compile_commands.json",
+] # for xmake build system default generated compile_commands.json file
+
+[diagnostics]
+slow_clang_tidy_checks = false

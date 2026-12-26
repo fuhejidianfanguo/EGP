@@ -12,10 +12,11 @@ using KeyMask =
     std::bitset<static_cast<std::size_t>(EGP::DataStructs::KeyCount)>;
 
 struct MaskHash {
+  static constexpr std::size_t kHashMultiplier = 31;
   std::size_t operator()(const KeyMask& m) const noexcept {
     std::size_t h = 0;
     for (std::size_t i = 0; i < m.size(); ++i) {
-      h = h * 31 + static_cast<std::size_t>(m.test(i));
+      h = h * kHashMultiplier + static_cast<std::size_t>(m.test(i));
     }
     return h;
   }

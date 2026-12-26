@@ -9,6 +9,7 @@
 int main() {
   try {
     EGP::Engine engine;
+    engine.getConfig().setWindowWidth(800).setWindowHeight(600);
 
     engine.onUIKeyPress(EGP::makeMask(EGP::DataStructs::KeyCode::A,
                                       EGP::DataStructs::KeyCode::B),
@@ -27,7 +28,7 @@ int main() {
       return EGP::EventResult::Handled;
     });
 
-    engine.run();
+    return engine.run();
   } catch (std::exception& error) {
     std::cerr << "Exception: " << error.what() << std::endl;
     return EXIT_FAILURE;
@@ -35,5 +36,4 @@ int main() {
     std::cerr << "Unknown Exception." << std::endl;
     return EXIT_FAILURE;
   }
-  return EXIT_SUCCESS;
 }

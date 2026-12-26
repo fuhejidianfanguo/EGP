@@ -14,6 +14,12 @@ concept WindowImpl = requires(T window) {
 
 class IWindow {
  public:
+  IWindow() = default;
+  IWindow(const IWindow&) = delete;
+  IWindow& operator=(const IWindow&) = delete;
+  IWindow(IWindow&&) = delete;
+  IWindow& operator=(IWindow&&) = delete;
+
   virtual ~IWindow() = default;
 
   virtual void create() = 0;

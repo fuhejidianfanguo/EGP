@@ -9,6 +9,15 @@
 #include <optional>
 
 namespace EGP {
+struct EngineConfig {
+  std::string applicationName = "EGP Application";
+  uint32_t windowWidth{800};
+  uint32_t windowHeight{600};
+
+  EngineConfig& setApplicationName(std::string name);
+  EngineConfig& setWindowWidth(uint32_t width);
+  EngineConfig& setWindowHeight(uint32_t height);
+};
 class Engine {
   using Callback = KeyCallbackRegistry::Callback;
   std::optional<window::SFMLWindow> m_window = std::nullopt;
@@ -17,6 +26,7 @@ class Engine {
   KeyCallbackRegistry m_uiCallbacks;
   bool is_ui_mode = true;
   KeyMask m_prevMask{};
+  EngineConfig m_config;
 
  public:
   Engine();
@@ -28,7 +38,9 @@ class Engine {
   void onViewportKeyHold(KeyMask keyMask, Callback callback);
   void onUIKeyHold(EGP::DataStructs::KeyCode key, Callback callback);
   void onUIKeyHold(KeyMask keyMask, Callback callback);
-  void run();
+  int run();
+
+  EngineConfig& getConfig() { return m_config; }
 
  private:
   void updateMasks();
