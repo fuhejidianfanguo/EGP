@@ -1,13 +1,14 @@
+#include <gtest/gtest.h>
+
 #include <EGP/KeyCallbackRegistry.hpp>
 #include <EGP/KeyboardState.hpp>
-#include <gtest/gtest.h>
 
 namespace {
 
-using EGP::DataStructs::KeyCode;
 using EGP::EventResult;
 using EGP::KeyCallbackRegistry;
 using EGP::KeyMask;
+using EGP::DataStructs::KeyCode;
 
 KeyMask makeKeyMask(KeyCode key) {
   KeyMask mask;
@@ -18,11 +19,10 @@ KeyMask makeKeyMask(KeyCode key) {
 TEST(KeyCallbackRegistryTest, KeyPressFiresOnlyOnPressedEdge) {
   KeyCallbackRegistry registry;
   int calls = 0;
-  registry.onKeyPress(KeyCode::A,
-                      [&] {
-                        ++calls;
-                        return EventResult::Handled;
-                      });
+  registry.onKeyPress(KeyCode::A, [&] {
+    ++calls;
+    return EventResult::Handled;
+  });
 
   const KeyMask idle;
   const KeyMask aPressed = makeKeyMask(KeyCode::A);
@@ -39,16 +39,14 @@ TEST(KeyCallbackRegistryTest, KeyPressStopsAtFirstHandledCallback) {
   KeyCallbackRegistry registry;
   int firstCalls = 0;
   int secondCalls = 0;
-  registry.onKeyPress(KeyCode::A,
-                      [&] {
-                        ++firstCalls;
-                        return EventResult::Handled;
-                      });
-  registry.onKeyPress(KeyCode::A,
-                      [&] {
-                        ++secondCalls;
-                        return EventResult::Ignored;
-                      });
+  registry.onKeyPress(KeyCode::A, [&] {
+    ++firstCalls;
+    return EventResult::Handled;
+  });
+  registry.onKeyPress(KeyCode::A, [&] {
+    ++secondCalls;
+    return EventResult::Ignored;
+  });
 
   const KeyMask idle;
   const KeyMask aPressed = makeKeyMask(KeyCode::A);
@@ -62,16 +60,14 @@ TEST(KeyCallbackRegistryTest, KeyPressContinuesWhenIgnored) {
   KeyCallbackRegistry registry;
   int ignoredCalls = 0;
   int handledCalls = 0;
-  registry.onKeyPress(KeyCode::A,
-                      [&] {
-                        ++ignoredCalls;
-                        return EventResult::Ignored;
-                      });
-  registry.onKeyPress(KeyCode::A,
-                      [&] {
-                        ++handledCalls;
-                        return EventResult::Handled;
-                      });
+  registry.onKeyPress(KeyCode::A, [&] {
+    ++ignoredCalls;
+    return EventResult::Ignored;
+  });
+  registry.onKeyPress(KeyCode::A, [&] {
+    ++handledCalls;
+    return EventResult::Handled;
+  });
 
   registry.update(makeKeyMask(KeyCode::A), KeyMask{});
   EXPECT_EQ(ignoredCalls, 1);
@@ -81,11 +77,10 @@ TEST(KeyCallbackRegistryTest, KeyPressContinuesWhenIgnored) {
 TEST(KeyCallbackRegistryTest, KeyHoldFiresEveryUpdateWhileHeld) {
   KeyCallbackRegistry registry;
   int holdCalls = 0;
-  registry.onKeyHold(KeyCode::B,
-                     [&] {
-                       ++holdCalls;
-                       return EventResult::Handled;
-                     });
+  registry.onKeyHold(KeyCode::B, [&] {
+    ++holdCalls;
+    return EventResult::Handled;
+  });
 
   const KeyMask idle;
   const KeyMask bPressed = makeKeyMask(KeyCode::B);
@@ -104,11 +99,10 @@ TEST(KeyCallbackRegistryTest, MaskPressFiresOnlyWhenAllKeysBecomeHeld) {
   constexpr KeyMask kAB = EGP::makeMask(KeyCode::A, KeyCode::B);
 
   int pressCalls = 0;
-  registry.onKeyPress(kAB,
-                      [&] {
-                        ++pressCalls;
-                        return EventResult::Handled;
-                      });
+  registry.onKeyPress(kAB, [&] {
+    ++pressCalls;
+    return EventResult::Handled;
+  });
 
   const KeyMask idle;
   const KeyMask aPressed = makeKeyMask(KeyCode::A);
@@ -132,11 +126,10 @@ TEST(KeyCallbackRegistryTest, MaskPressFiresOnSimultaneousTransition) {
   constexpr KeyMask kAB = EGP::makeMask(KeyCode::A, KeyCode::B);
 
   int pressCalls = 0;
-  registry.onKeyPress(kAB,
-                      [&] {
-                        ++pressCalls;
-                        return EventResult::Handled;
-                      });
+  registry.onKeyPress(kAB, [&] {
+    ++pressCalls;
+    return EventResult::Handled;
+  });
 
   const KeyMask abPressed = makeKeyMask(KeyCode::A) | makeKeyMask(KeyCode::B);
 
@@ -149,11 +142,10 @@ TEST(KeyCallbackRegistryTest, MaskHoldFiresWhileAllKeysAreHeld) {
   constexpr KeyMask kAB = EGP::makeMask(KeyCode::A, KeyCode::B);
 
   int holdCalls = 0;
-  registry.onKeyHold(kAB,
-                     [&] {
-                       ++holdCalls;
-                       return EventResult::Handled;
-                     });
+  registry.onKeyHold(kAB, [&] {
+    ++holdCalls;
+    return EventResult::Handled;
+  });
 
   const KeyMask aPressed = makeKeyMask(KeyCode::A);
   const KeyMask abPressed = makeKeyMask(KeyCode::A) | makeKeyMask(KeyCode::B);

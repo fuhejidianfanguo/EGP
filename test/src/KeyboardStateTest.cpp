@@ -1,12 +1,13 @@
-#include <EGP/KeyboardState.hpp>
 #include <gtest/gtest.h>
+
+#include <EGP/KeyboardState.hpp>
 #include <stdexcept>
 
 namespace {
 
-using EGP::DataStructs::KeyCode;
-using EGP::KeyMask;
 using EGP::KeyboardState;
+using EGP::KeyMask;
+using EGP::DataStructs::KeyCode;
 
 TEST(KeyboardStateTest, SetAndIsPressed) {
   KeyboardState state;
@@ -53,8 +54,7 @@ TEST(KeyboardStateTest, BitsExposePressedSet) {
 }
 
 TEST(KeyboardStateTest, MakeMaskRuntimeBuildsMask) {
-  const KeyMask mask =
-      EGP::makeMaskRuntime(KeyCode::A, KeyCode::B, KeyCode::C);
+  const KeyMask mask = EGP::makeMaskRuntime(KeyCode::A, KeyCode::B, KeyCode::C);
   EXPECT_TRUE(mask.test(static_cast<std::size_t>(KeyCode::A)));
   EXPECT_TRUE(mask.test(static_cast<std::size_t>(KeyCode::B)));
   EXPECT_TRUE(mask.test(static_cast<std::size_t>(KeyCode::C)));

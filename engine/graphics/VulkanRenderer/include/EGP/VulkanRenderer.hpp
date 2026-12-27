@@ -157,23 +157,16 @@ class VulkanRenderer : public impl::renderer::Renderer {
   /// to the swapchain extension, which a Vulkan renderer always requires.
   ///
   static void makeInstance(
-      std::function<std::vector<const char*>()>
-          getRequiredInstanceExtensions,
-      std::function<std::vector<const char*>()>
-          getRequiredDeviceExtensions = [] {
-        return std::vector<const char*>{vk::KHRSwapchainExtensionName};
-      });
+      std::function<std::vector<const char*>()> getRequiredInstanceExtensions,
+      std::function<std::vector<const char*>()> getRequiredDeviceExtensions =
+          [] {
+            return std::vector<const char*>{vk::KHRSwapchainExtensionName};
+          });
   VulkanRenderer(const VulkanRenderer&) = delete;
   VulkanRenderer& operator=(const VulkanRenderer&) = delete;
   VulkanRenderer(VulkanRenderer&&) noexcept = delete;
   VulkanRenderer& operator=(const VulkanRenderer&&) noexcept = delete;
   ~VulkanRenderer() noexcept;
-
-  VulkanRenderer& setFramebufferSizeGetter(
-      std::function<std::pair<std::uint32_t, std::uint32_t>()> getter) {
-    getFramebufferSizeFunction = std::move(getter);
-    return *this;
-  }
 
   VulkanRenderer& setFramebufferSizeFunction(
       std::function<std::pair<std::uint32_t, std::uint32_t>()> function) {
