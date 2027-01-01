@@ -4,11 +4,8 @@ set_version("0.0.1")
 set_languages("cxx23")
 
 add_rules("mode.debug", "mode.release")
-
-option("vulkan_validation")
-    set_default(false)
-    set_description("Enable Vulkan validation layers")
     
+includes("options")
 includes("rules")
 includes("packages")
 

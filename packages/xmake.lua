@@ -15,5 +15,8 @@ add_requires("spirv-headers 1.4.335+0")
 add_requires("spirv-tools 1.4.335+0")
 add_requires("vulkan-headers 1.4.335+0")
 add_requires("vulkan-loader 1.4.335+0")
-add_requires("vulkan-validationlayers 1.4.335+0")
 add_requires("glm 1.0.3")
+
+if has_config("vulkan_validation") then
+    add_requires("vulkan-validationlayers 1.4.335+0")
+end

@@ -1,0 +1,5 @@
+option("vulkan_validation")
+    set_default(false)
+    set_description("Enable Vulkan validation layers")
+    add_defines("ENABLE_VULKAN_VALIDATION")
+    add_links("VkLayer_khronos_validation")
