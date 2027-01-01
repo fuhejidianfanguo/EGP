@@ -1,6 +1,6 @@
 target("EGP_core")
     set_kind("static")
-    add_rules("windows.codepage")
+    add_rules("@addon/egp/windows.codepage")
     add_files("src/**.cpp")
     add_headerfiles("include/(EGP/**.hpp)")
     add_includedirs("include", {public = true})

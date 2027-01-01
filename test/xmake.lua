@@ -1,6 +1,6 @@
 target("EGP_test")
     set_kind("binary")
-    add_rules("windows.codepage")
+    add_rules("@addon/egp/windows.codepage")
     add_files("src/**.cpp")
     add_deps("EGP_common", "EGP_engine")
     add_packages("gtest", {public = true})

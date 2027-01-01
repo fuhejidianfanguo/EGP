@@ -4,9 +4,10 @@ set_version("0.0.1")
 set_languages("cxx23")
 
 add_rules("mode.debug", "mode.release")
-    
+
+add_addons("egp")
+
 includes("options")
-includes("rules")
 includes("packages")
 
 includes("common")

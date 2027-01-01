@@ -6,7 +6,7 @@ target("EGP_VulkanRenderer")
         add_packages("vulkan-validationlayers")
     end
     add_deps("EGP_core", "EGP_common")
-    add_rules("windows.codepage")
+    add_rules("@addon/egp/windows.codepage")
     add_files("src/**.cpp")
     add_headerfiles("include/(EGP/**.hpp)")
     add_includedirs("include", {public = true})
