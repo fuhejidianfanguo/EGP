@@ -31,22 +31,22 @@ void EGP::VulkanRenderer::createInstance() {
 
   // Get the required layers
   std::vector<char const*> requiredLayers;
-  if (is_debug) {
+  if constexpr (enable_vulkan_validation) {
     requiredLayers.assign(validationLayers.begin(), validationLayers.end());
-  }
 
-  // Check if the required layers are supported by the Vulkan implementation.
-  auto layerProperties = context.enumerateInstanceLayerProperties();
-  auto unsupportedLayerIt = std::ranges::find_if(
-      requiredLayers, [&layerProperties](auto const& requiredLayer) {
-        return std::ranges::none_of(
-            layerProperties, [requiredLayer](auto const& layerProperty) {
-              return strcmp(layerProperty.layerName, requiredLayer) == 0;
-            });
-      });
-  if (unsupportedLayerIt != requiredLayers.end()) {
-    throw std::runtime_error("Required layer not supported: " +
-                             std::string(*unsupportedLayerIt));
+    // Check if the required layers are supported by the Vulkan implementation.
+    auto layerProperties = context.enumerateInstanceLayerProperties();
+    auto unsupportedLayerIt = std::ranges::find_if(
+        requiredLayers, [&layerProperties](auto const& requiredLayer) {
+          return std::ranges::none_of(
+              layerProperties, [requiredLayer](auto const& layerProperty) {
+                return strcmp(layerProperty.layerName, requiredLayer) == 0;
+              });
+        });
+    if (unsupportedLayerIt != requiredLayers.end()) {
+      throw std::runtime_error("Required layer not supported: " +
+                               std::string(*unsupportedLayerIt));
+    }
   }
 
   auto requiredInstanceExtensions = getRequiredInstanceExtensionsFunction();
@@ -55,11 +55,12 @@ void EGP::VulkanRenderer::createInstance() {
       })) {
     requiredInstanceExtensions.push_back(vk::KHRSurfaceExtensionName);
   }
-  if (is_debug &&
-      std::ranges::none_of(requiredInstanceExtensions, [](auto extension) {
-        return strcmp(extension, vk::EXTDebugUtilsExtensionName) == 0;
-      })) {
-    requiredInstanceExtensions.push_back(vk::EXTDebugUtilsExtensionName);
+  if constexpr (enable_vulkan_validation) {
+    if (std::ranges::none_of(requiredInstanceExtensions, [](auto extension) {
+          return strcmp(extension, vk::EXTDebugUtilsExtensionName) == 0;
+        })) {
+      requiredInstanceExtensions.push_back(vk::EXTDebugUtilsExtensionName);
+    }
   }
 
   // Check if the required extensions are supported by the Vulkan
@@ -92,22 +93,22 @@ void EGP::VulkanRenderer::createInstance() {
 }
 
 void EGP::VulkanRenderer::setupDebugMessenger() {
-  if (!is_debug) return;
+  if constexpr (enable_vulkan_validation) {
+    vk::DebugUtilsMessageSeverityFlagsEXT severityFlags(
+        vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning |
+        vk::DebugUtilsMessageSeverityFlagBitsEXT::eError);
+    vk::DebugUtilsMessageTypeFlagsEXT messageTypeFlags(
+        vk::DebugUtilsMessageTypeFlagBitsEXT::eGeneral |
+        vk::DebugUtilsMessageTypeFlagBitsEXT::ePerformance |
+        vk::DebugUtilsMessageTypeFlagBitsEXT::eValidation);
+    vk::DebugUtilsMessengerCreateInfoEXT debugUtilsMessengerCreateInfoEXT{};
+    debugUtilsMessengerCreateInfoEXT.setMessageSeverity(severityFlags)
+        .setMessageType(messageTypeFlags)
+        .setPfnUserCallback(&debugCallback);
 
-  vk::DebugUtilsMessageSeverityFlagsEXT severityFlags(
-      vk::DebugUtilsMessageSeverityFlagBitsEXT::eWarning |
-      vk::DebugUtilsMessageSeverityFlagBitsEXT::eError);
-  vk::DebugUtilsMessageTypeFlagsEXT messageTypeFlags(
-      vk::DebugUtilsMessageTypeFlagBitsEXT::eGeneral |
-      vk::DebugUtilsMessageTypeFlagBitsEXT::ePerformance |
-      vk::DebugUtilsMessageTypeFlagBitsEXT::eValidation);
-  vk::DebugUtilsMessengerCreateInfoEXT debugUtilsMessengerCreateInfoEXT{};
-  debugUtilsMessengerCreateInfoEXT.setMessageSeverity(severityFlags)
-      .setMessageType(messageTypeFlags)
-      .setPfnUserCallback(&debugCallback);
-
-  debugMessenger =
-      instance.createDebugUtilsMessengerEXT(debugUtilsMessengerCreateInfoEXT);
+    debugMessenger =
+        instance.createDebugUtilsMessengerEXT(debugUtilsMessengerCreateInfoEXT);
+  }
 }
 
 void EGP::VulkanRenderer::pickPhysicalDevice() {
